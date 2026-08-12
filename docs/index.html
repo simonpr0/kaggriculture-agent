@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kaggriculture Heuristic Agent</title>
+<meta name="description" content="A profit-per-tile-day heuristic agent for the Kaggriculture Kaggle competition.">
+<style>
+  :root {
+    --bg: #f8f7f4;
+    --bg-panel: #ffffff;
+    --text: #1c1a17;
+    --text-dim: #5c574e;
+    --border: #e4e0d8;
+    --accent: #5a7d3a;
+    --accent-soft: #eef3e6;
+    --code-bg: #f1efe8;
+    --good: #3f7d3f;
+    --mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #16150f;
+      --bg-panel: #201f18;
+      --text: #ece9df;
+      --text-dim: #a39c8c;
+      --border: #35331f;
+      --accent: #9bc46a;
+      --accent-soft: #263521;
+      --code-bg: #1c1b13;
+      --good: #9bc46a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.6;
+  }
+  main {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 64px 24px 96px;
+  }
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 13px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 0 0 12px;
+  }
+  h1 {
+    font-size: clamp(28px, 5vw, 40px);
+    line-height: 1.15;
+    margin: 0 0 16px;
+    letter-spacing: -0.01em;
+  }
+  .lede {
+    font-size: 18px;
+    color: var(--text-dim);
+    margin: 0 0 32px;
+    max-width: 60ch;
+  }
+  .links {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 56px;
+  }
+  .links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 16px;
+    border-radius: 8px;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+  .links a.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  section {
+    margin-bottom: 56px;
+  }
+  h2 {
+    font-size: 22px;
+    margin: 0 0 8px;
+  }
+  .section-note {
+    color: var(--text-dim);
+    margin: 0 0 24px;
+    font-size: 15px;
+  }
+  .steps {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 14px;
+  }
+  .steps li {
+    display: grid;
+    grid-template-columns: 28px 1fr;
+    gap: 14px;
+    padding: 16px 18px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+  .steps .n {
+    font-family: var(--mono);
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .steps strong { display: block; margin-bottom: 2px; }
+  .steps span.desc { color: var(--text-dim); font-size: 14.5px; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    font-size: 15px;
+  }
+  th, td {
+    text-align: left;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  th {
+    font-size: 12.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-dim);
+    font-weight: 600;
+  }
+  tr:last-child td { border-bottom: none; }
+  td.num { font-family: var(--mono); }
+  .win { color: var(--good); font-weight: 700; }
+  .table-note {
+    color: var(--text-dim);
+    font-size: 13.5px;
+    margin-top: 10px;
+  }
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 20px;
+    overflow-x: auto;
+    font-size: 13.5px;
+    line-height: 1.55;
+  }
+  code {
+    font-family: var(--mono);
+  }
+  .callout {
+    background: var(--accent-soft);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+    font-size: 14.5px;
+    color: var(--text-dim);
+  }
+  .callout strong { color: var(--text); }
+  footer {
+    color: var(--text-dim);
+    font-size: 13.5px;
+    border-top: 1px solid var(--border);
+    padding-top: 24px;
+  }
+  footer a { color: var(--text-dim); }
+</style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">Kaggle Simulation Competition</p>
+  <h1>A profit-per-tile-day heuristic for Kaggriculture</h1>
+  <p class="lede">
+    Kaggriculture is a two-player turn-based farming sim on Kaggle: plant crops, raise
+    animals, and trade on a market that reacts to supply and demand, over a 30-day
+    season. This is a heuristic baseline agent &mdash; no training, just live
+    market-aware scoring &mdash; that more than doubles the official starter bot's
+    final bank balance.
+  </p>
+  <div class="links">
+    <a class="primary" href="https://github.com/simonpr0/kaggriculture-agent">View on GitHub</a>
+    <a href="https://www.kaggle.com/competitions/kaggriculture">Kaggriculture on Kaggle</a>
+  </div>
+
+  <section>
+    <h2>How it decides</h2>
+    <p class="section-note">Every turn, for the main farmer and each hired hand:</p>
+    <ol class="steps">
+      <li>
+        <span class="n">01</span>
+        <div><strong>Score every crop and animal</strong><span class="desc">Profit-per-tile-day for crops, profit-per-day for animals &mdash; computed from <em>live</em> market prices, not fixed base prices, with a concentration penalty so the agent naturally diversifies instead of crashing one crop's price.</span></div>
+      </li>
+      <li>
+        <span class="n">02</span>
+        <div><strong>Assign jobs to the nearest idle unit</strong><span class="desc">Tile jobs (water, feed, harvest, care, weed, collect fertilizer) are matched to units by distance, tier by tier in priority order &mdash; watering and feeding always come first to avoid weeds and escaped animals.</span></div>
+      </li>
+      <li>
+        <span class="n">03</span>
+        <div><strong>Fall back to planting, animals, and logistics</strong><span class="desc">Idle units plant the best-scoring crop on empty tiles, build/stock/place coops and pastures for the best-scoring animal, or shuttle goods to the shed and pick up wheat/fertilizer as needed.</span></div>
+      </li>
+      <li>
+        <span class="n">04</span>
+        <div><strong>Manage the economy</strong><span class="desc">Sells shed stock every turn &mdash; small batches for premium goods (strawberry, melon, milk, wool) to avoid crashing their price &mdash; buys seeds/wheat/fertilizer to stay stocked, hires hands early in the day, and expands land once the farm gets crowded.</span></div>
+      </li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Results</h2>
+    <p class="section-note">Full 720-turn (30-day) seasons, starting money $3,000.</p>
+    <table>
+      <thead>
+        <tr><th>Opponent</th><th>Heuristic agent</th><th>Opponent</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Random agent</td><td class="num win">$8,510</td><td class="num">$0</td></tr>
+        <tr><td>Official "starter" baseline</td><td class="num win">$8,507</td><td class="num">$3,486</td></tr>
+        <tr><td>Itself (self-play)</td><td class="num">$8,095</td><td class="num">$8,095</td></tr>
+        <tr><td>vs. starter, seed 2</td><td class="num win">$8,510</td><td class="num">$3,476</td></tr>
+        <tr><td>vs. starter, seed 3</td><td class="num win">$8,510</td><td class="num">$3,470</td></tr>
+      </tbody>
+    </table>
+    <p class="table-note">Results are stable across seeds &mdash; the outcome is driven by strategy, not randomness in weed spawns or town-shop unlocks.</p>
+  </section>
+
+  <section>
+    <h2>Core scoring</h2>
+    <p class="section-note">The heart of the planting decision &mdash; profit per tile-day, penalized for concentration:</p>
+    <pre><code>def crop_score(crop, price, planted_count):
+    total_yield, occ_days = crop_plan_yield(crop)
+    profit = total_yield * price - CROPS[crop]["seed"]
+    return (profit / max(1, occ_days)) / (1 + 0.2 * planted_count)</code></pre>
+  </section>
+
+  <section>
+    <h2>What's not in v1</h2>
+    <div class="callout">
+      <strong>Known gaps:</strong> no multi-turn lookahead (purely reactive to current state),
+      fertilizer usage is opportunistic rather than targeted at specific crop bonus windows,
+      and task assignment is recomputed from scratch each turn with no persistent unit
+      targets. See the repo for the roadmap toward a self-play RL agent trained against
+      this baseline.
+    </div>
+  </section>
+
+  <footer>
+    Built while exploring the <a href="https://www.kaggle.com/competitions/kaggriculture">Kaggriculture</a> competition.
+    Source on <a href="https://github.com/simonpr0/kaggriculture-agent">GitHub</a>.
+  </footer>
+</main>
+</body>
+</html>
